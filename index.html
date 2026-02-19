@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birthday Surprise 💖</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Segoe UI,Arial,sans-serif;
+  background:linear-gradient(135deg,#89f7fe,#66a6ff);
+  display:flex; justify-content:center; align-items:center;
+}
+body::before{
+  content:"JS"; position:fixed; inset:0; display:grid; place-items:center;
+  font-size:40vw; font-weight:900; color:rgba(255,255,255,.08);
+  pointer-events:none; user-select:none;
+}
+.card{background:rgba(255,255,255,.95); padding:30px 26px; border-radius:22px;
+  box-shadow:0 20px 40px rgba(0,0,0,.2); text-align:center; width:320px; animation:fadeIn .8s}
+input{width:100%; padding:12px 14px; border-radius:14px; border:none; outline:none; font-size:16px;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.15)}
+button{margin-top:16px; padding:10px 26px; border-radius:999px; border:none;
+  background:linear-gradient(135deg,#ff758c,#ff7eb3); color:#fff; font-size:15px; cursor:pointer;
+  box-shadow:0 10px 20px rgba(255,117,140,.5)}
+.page{display:none; position:fixed; inset:0; justify-content:center; align-items:center;
+  text-align:center; color:#fff; padding:20px}
+.birthdayPage{background:radial-gradient(circle at top,#ff9a9e,#fad0c4)}
+.giftPage{background:radial-gradient(circle at top,#a18cd1,#fbc2eb); flex-direction:column; overflow-y:auto}
+.cakePage{background:radial-gradient(circle at top,#ffecd2,#fcb69f); flex-direction:column}
+.title{font-size:34px; font-weight:800}
+.name{font-size:42px; font-weight:900; margin:10px 0;
+  background:linear-gradient(135deg,#fff,#ffe082); -webkit-background-clip:text; color:transparent}
+.msg{max-width:420px; background:rgba(0,0,0,.25); padding:16px 18px; border-radius:16px; line-height:1.6; margin:12px auto}
+.giftBox{width:160px; height:160px; background:linear-gradient(135deg,#ff5252,#ff1744);
+  border-radius:18px; margin:20px auto; position:relative; cursor:pointer; animation:pop .6s}
+.lid{position:absolute; top:-22px; left:0; right:0; height:36px; background:linear-gradient(135deg,#ff8a80,#ff5252);
+  border-radius:18px 18px 8px 8px; transform-origin:bottom; transition:.7s}
+.giftBox.open .lid{transform:rotateX(120deg) translateY(-25px)}
+.letter{display:none; background:#fff; color:#333; padding:14px 18px; border-radius:12px; width:260px; margin:14px auto;
+  font-weight:700; cursor:pointer; box-shadow:0 10px 20px rgba(0,0,0,.3); animation:pop .6s}
+.finalMsg{display:none; max-width:480px; background:rgba(0,0,0,.3); padding:16px 18px; border-radius:16px; margin:12px auto 0;
+  line-height:1.7; font-size:15px; max-height:60vh; overflow-y:auto}
+
+/* Cake */
+.cakeWrap{position:relative; width:280px; height:360px}
+.cake{position:absolute; bottom:40px; left:50%; transform:translateX(-50%); font-size:120px;
+  filter:drop-shadow(0 10px 20px rgba(0,0,0,.3))}
+.knife{position:absolute; top:40px; left:20px; font-size:64px; cursor:grab; user-select:none; touch-action:none}
+.confetti span{position:absolute; width:8px; height:14px; background:hsl(var(--h),80%,60%);
+  top:-20px; left:calc(100% * var(--x)); animation:fall 1.5s linear infinite}
+.cutMsg{margin-top:12px; font-weight:700; color:#5d4037}
+
+@keyframes fadeIn{from{opacity:0; transform:translateY(10px)}to{opacity:1}}
+@keyframes pop{from{transform:scale(.9); opacity:0}to{transform:scale(1); opacity:1}}
+@keyframes fall{to{transform:translateY(380px)}}
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" loop><source src="song.mp3" type="audio/mpeg"></audio>
+<audio id="clickSound"><source src="click.mp3" type="audio/mpeg"></audio>
+
+<div class="card" id="page1">
+  <h2>✨ Your Favorite Person</h2>
+  <p>Type a name and click OK</p>
+  <input id="nameInput" placeholder="Enter a name">
+  <button onclick="goBirthday()">OK</button>
+</div>
+
+<div class="page birthdayPage" id="page2">
+  <div>
+    <div class="title">🎉 Happy 18th Birthday 🎉</div>
+    <div class="name">Swatti</div>
+    <div class="msg" id="bdayMsg"></div>
+    <button onclick="goGift()">🎁 Open Gift</button>
+  </div>
+</div>
+
+<div class="page giftPage" id="page3">
+  <div>
+    <div class="title">🎁 Your Surprise Gift</div>
+    <div class="giftBox" id="giftBox" onclick="openGift()"><div class="lid"></div></div>
+    <div class="letter" id="letter" onclick="openLetter()">💌 khadus message : click :</div>
+    <div class="finalMsg" id="finalMsg"></div>
+    <button id="nextBtn" style="display:none" onclick="goCake()">➡️ Next</button>
+  </div>
+</div>
+
+<div class="page cakePage" id="page4">
+  <div class="cakeWrap">
+    <div class="confetti" id="confetti"></div>
+    <div class="cake" id="cake">🎂</div>
+    <div class="knife" id="knife">🔪</div>
+    <div class="cutMsg" id="cutMsg">Drag the knife to cut the cake 🎉</div>
+  </div>
+</div>
+
+<script>
+let personName="", dragging=false, offsetX=0, offsetY=0;
+
+function goBirthday(){
+  const val=nameInput.value.trim(); if(!val) return alert("Please enter a name 😅");
+  personName=val; clickSound.play(); if(navigator.vibrate) navigator.vibrate(40);
+  page1.style.display="none"; page2.style.display="flex"; bgMusic.play();
+  bdayMsg.innerText="I'm "+personName+",\n\nToday is your 18th birthday 🎂✨ May your life be filled with smiles, success, confidence, and endless happiness. May every dream you have come true, and every step you take bring you closer to your goals. 💖";
+}
+function goGift(){ clickSound.play(); page2.style.display="none"; page3.style.display="flex"; }
+function openGift(){ giftBox.classList.add("open"); setTimeout(()=>letter.style.display="block",700); }
+function openLetter(){
+  finalMsg.style.display="block";
+  finalMsg.innerText=
+  "Swatti, I don’t know how to put all my feelings into perfect words, but let me try… 💫\n\n"+
+  "Mai tumse bohot, bohot pyaar karta hoon. Tumhari ek chhoti si smile mera pura din bright kar deti hai, "+
+  "aur jab tum thodi si udaas hoti ho, mera dil automatically heavy ho jata hai.\n\n"+
+  "Is birthday par shayad koi bada gift nahi de paaya, lekin jo sabse precious cheez hoti hai, "+
+  "woh main tumhe dena chahta hoon — apna dil, apna time, aur apna saath.\n\n"+
+  "I promise: chahe life kitni bhi tough ho jaye, main tumhare saath khada rahunga. "+
+  "Tum rogi to main tumhara shoulder banunga, tum hansogi to main tumhari hasi ka reason banunga. 💖\n\n"+
+  "Main tumhe perfect nahi bolta, kyunki tum perfect nahi ho — tum real ho, thodi si khadus, thodi si cute, "+
+  "thodi si ziddi… aur yahi tumhe special banata hai.\n\n"+
+  "May this 18th year bring you confidence, courage, success, and endless happiness. "+
+  "Aur ek chhoti si selfish wish — is saal bhi tum meri life ka sabse khoobsurat hissa bani raho. ✨";
+  nextBtn.style.display="inline-block";
+}
+function goCake(){ page3.style.display="none"; page4.style.display="flex"; startConfetti(); }
+
+/* Confetti */
+function startConfetti(){
+  confetti.innerHTML="";
+  for(let i=0;i<40;i++){
+    const s=document.createElement("span");
+    s.style.setProperty("--x",Math.random());
+    s.style.setProperty("--h",Math.floor(Math.random()*360));
+    s.style.animationDelay=(Math.random()*1)+"s";
+    confetti.appendChild(s);
+  }
+}
+
+/* Drag knife (bug fixed) */
+knife.addEventListener("pointerdown",e=>{
+  dragging=true; knife.setPointerCapture(e.pointerId);
+  const r=knife.getBoundingClientRect();
+  offsetX=e.clientX-r.left; offsetY=e.clientY-r.top;
+});
+window.addEventListener("pointermove",e=>{
+  if(!dragging) return;
+  const wrap=page4.querySelector(".cakeWrap").getBoundingClientRect();
+  knife.style.left=(e.clientX-offsetX-wrap.left)+"px";
+  knife.style.top=(e.clientY-offsetY-wrap.top)+"px";
+
+  const k=knife.getBoundingClientRect(), c=cake.getBoundingClientRect();
+  if(k.left < c.right && k.right > c.left && k.top < c.bottom && k.bottom > c.top){
+    cutMsg.innerText="🎉 Cake Cut! Happy Birthday Swatti! 🎉";
+    cake.innerText="🍰";
+  }
+});
+window.addEventListener("pointerup",()=>dragging=false);
+</script>
+
+</body>
+</html>
